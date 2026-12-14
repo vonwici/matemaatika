@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matemaatika lapsele</title>
+<meta name="claude:search" content="Lastele mõeldud matemaatikamäng, kus saab harjutada liitmist, lahutamist või segatehteid. Laps valib tehte ja raskuse (iga kümnend 10-st 100-ni) ja ülesannete arvu (20–50) ning vastab suurte numbrinuppudega. Rõõmsavärviline, tähtedega punktiarvestus nagu harjutusvihik või aritmeetikaviktoriin. Ümar armas rebane kiidab ja julgustab last. Tulemuste lehel on iga mängu kuupäev, vigade arv ja hinne viiepallisüsteemis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffd23f,#1d1a3a);
+--card:light-dark(#ffffff,#2b2752);
+--ink:light-dark(#1f2147,#fff6dc);
+--soft:light-dark(#5b5f8a,#c9c3ea);
+--teal:light-dark(#0fa3a3,#2fd0c8);
+--pink:light-dark(#ff4f81,#ff6f97);
+--ok:light-dark(#22a55a,#46d483);
+--key:light-dark(#fff4c7,#3a3470);
+--line:light-dark(#f0d36a,#4a4388)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Fredoka,"Comic Sans MS",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:16px 16px 28px;min-height:100%;display:flex;flex-direction:column}
+h1{font-size:clamp(28px,8.5vw,40px);line-height:1.05;margin:8px 0 4px;font-weight:700}
+h2{font-size:20px;margin:22px 0 10px;font-weight:600}
+p{margin:0}
+.sub{color:var(--soft)}
+.screen{display:none;flex:1;flex-direction:column}
+.screen.on{display:flex}
+.hero{display:flex;align-items:center;gap:14px}
+.hero svg{width:96px;height:96px;flex:none}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.opts.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.opts.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.n5 .opt b{font-size:clamp(20px,6.5vw,30px)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:18px;min-height:48px}
+button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
+.opt{background:var(--card);padding:12px 6px;font-size:18px;font-weight:600;box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center;gap:2px}
+.opt b{font-size:30px;line-height:1}
+.opt small{font-size:14px;font-weight:500;color:var(--soft)}
+.opt[aria-pressed=true]{background:var(--teal);color:#fff;box-shadow:0 4px 0 light-dark(#087878,#178f89)}
+.opt[aria-pressed=true] small{color:#e6fffd}
+.go{margin-top:auto;background:var(--pink);color:#fff;font-size:26px;font-weight:700;padding:16px;box-shadow:0 6px 0 light-dark(#c42a5a,#b83a62);margin-top:28px}
+.go:active,.opt:active,.k:active{transform:translateY(3px);box-shadow:none}
+.top{display:flex;align-items:center;gap:12px}
+.back{background:var(--card);width:48px;font-size:22px;box-shadow:0 3px 0 var(--line)}
+.bar{flex:1;height:16px;background:var(--card);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--teal);border-radius:99px;transition:width .3s}
+.stars{font-weight:700;font-size:20px;display:flex;align-items:center;gap:4px}
+.stars svg{width:24px;height:24px}
+.board{background:var(--card);border-radius:28px;margin:18px 0 14px;padding:22px 12px;text-align:center;box-shadow:0 6px 0 var(--line);position:relative}
+.q{font-size:clamp(48px,15vw,76px);font-weight:700;line-height:1.1;white-space:nowrap}
+.q .ans{display:inline-block;min-width:1.4em;border-bottom:6px solid var(--teal);color:var(--teal)}
+.q .ans.empty{color:transparent}
+.fox svg{display:block;width:100%;height:100%}
+.hero .fox{width:104px;height:104px;flex:none}
+#rfox{width:170px;height:170px}
+.talk{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+#gfox{width:76px;height:76px;flex:none}
+.msg{flex:1;position:relative;background:var(--card);border-radius:18px;padding:10px 14px;min-height:52px;display:flex;align-items:center;font-size:20px;font-weight:600;box-shadow:0 4px 0 var(--line)}
+.msg::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-9px;border:9px solid transparent;border-left:0;border-right-color:var(--card)}
+.msg.good{color:var(--ok)}.msg.bad{color:var(--pink)}
+.bob{animation:bob 2.4s ease-in-out infinite}
+.fox.hop{animation:hop .5s}
+.fox.sad{animation:tilt .6s}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes hop{40%{transform:translateY(-16px) rotate(-6deg)}}
+@keyframes tilt{30%{transform:rotate(-8deg)}70%{transform:rotate(6deg)}}
+.board.shake{animation:shake .4s}
+.board.pop{animation:pop .35s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@keyframes pop{50%{transform:scale(1.05)}}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:auto}
+.k{background:var(--key);font-size:32px;font-weight:600;min-height:64px;box-shadow:0 4px 0 var(--line)}
+.k.del{font-size:24px}
+.k.ok{background:var(--ok);color:#fff;font-size:24px;font-weight:700;box-shadow:0 4px 0 light-dark(#16773f,#2a9c5c)}
+.res{text-align:center;align-items:center;justify-content:center;gap:8px}
+.big{font-size:64px;font-weight:700;line-height:1}
+.rstars{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.rstars svg{width:64px;height:64px}
+.rstars .dim{opacity:.25}
+.row{display:grid;gap:10px;width:100%;margin-top:24px}
+.ghost{background:var(--card);font-size:20px;font-weight:600;padding:14px;box-shadow:0 4px 0 var(--line)}
+.res .go{margin-top:0}
+#setup .go{margin-top:28px}
+.hint{font-size:15px;margin:-4px 0 10px}
+.ms{font-size:clamp(10px,3.2vw,14px);line-height:1;color:#ff9f1c;letter-spacing:-.5px;white-space:nowrap;margin-top:3px}
+.ms i{font-style:normal;opacity:.45;color:var(--soft)}
+.opt[aria-pressed=true] .ms{color:#ffe14d}.opt[aria-pressed=true] .ms i{color:#fff;opacity:.45}
+.mcup{display:block;width:22px;height:22px;margin-top:1px}
+.mcup svg,.bigcup svg{display:block;width:100%;height:100%}
+.master{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:20px;padding:12px 16px;margin-top:12px;font-weight:600;box-shadow:0 4px 0 var(--line);text-align:start}
+.master[hidden]{display:none}
+.master .ms.big{font-size:22px;margin:0}
+.master .mcup{width:40px;height:40px;flex:none}
+.master.win{flex-direction:column;text-align:center;gap:4px;background:linear-gradient(#fff6c2,#ffe07a);color:#1f2147;box-shadow:0 4px 0 #e0b100}
+.master.win b{font-size:28px}
+.bigcup{width:110px;height:110px;animation:pop 1s ease-in-out 3}
+#hist{margin-top:12px}
+.ht{font-size:28px;margin:0}
+.rgrade{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:20px;padding:10px 18px;margin-top:14px;font-weight:600;box-shadow:0 4px 0 var(--line)}
+.g{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;font-size:30px;color:#fff;background:var(--teal)}
+.g5,.g4{background:var(--ok)}
+.g.plus{background:#ff9f1c;box-shadow:0 0 0 4px #fff3,0 0 0 7px #ff9f1c;letter-spacing:-1px}
+.it .g.plus{font-size:22px}.g3{background:#ff9f1c}.g2,.g1{background:var(--pink)}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.sum div{background:var(--card);border-radius:18px;padding:10px;text-align:center;box-shadow:0 4px 0 var(--line)}
+.sum b{display:block;font-size:30px;line-height:1.1}
+.sum span{font-size:14px;color:var(--soft)}
+.list{display:grid;gap:10px}
+.it{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:10px 12px;box-shadow:0 4px 0 var(--line)}
+.it .g{width:46px;height:46px;font-size:26px;flex:none}
+.it div{flex:1}
+.it b{display:block;font-size:17px}
+.it small{display:block;font-size:14px;color:var(--soft)}
+.it .e{flex:none;text-align:end;font-weight:600}
+.it .e small{font-weight:500}
+.empty{text-align:center;padding:30px 10px;color:var(--soft)}
+.note{font-size:14px;color:var(--soft);margin-top:14px;text-align:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<section class="screen on" id="setup">
+  <div class="hero">
+    <div class="fox bob" id="hfox"></div>
+    <div><h1>Matemaatika</h1><p class="sub">Tere! Mina olen rebane Rebi. Vali tehe ja raskus ning hakkame koos arvutama!</p></div>
+  </div>
+
+  <h2>Mis tehted?</h2>
+  <div class="opts" id="ops"></div>
+
+  <h2>Mitu ülesannet?</h2>
+  <div class="opts n4" id="cnts"></div>
+
+  <h2>Mis piires?</h2>
+  <p class="sub hint">Iga kord, kui kõik vastused on õiged, saad tähe. Viie tähe eest saad karika!</p>
+  <div class="opts n5" id="lims"></div>
+
+  <button class="go" id="start">Alusta!</button>
+  <button class="ghost" id="hist">Minu tulemused</button>
+</section>
+
+<section class="screen" id="history">
+  <div class="top">
+    <button class="back" id="hback" aria-label="Tagasi">←</button>
+    <h1 class="ht">Minu tulemused</h1>
+  </div>
+  <div class="sum" id="sum"></div>
+  <div class="list" id="list"></div>
+  <p class="note" id="hnote"></p>
+</section>
+
+<section class="screen" id="game">
+  <div class="top">
+    <button class="back" id="quit" aria-label="Tagasi seadetesse">←</button>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="stars"><svg viewBox="0 0 24 24"><path fill="#ff9f1c" d="M12 2l3 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.6 5.6 21.2l1.6-7.1L1.8 9.3 9 8.6z"/></svg><span id="score">0</span></div>
+  </div>
+  <div class="board" id="board">
+    <div class="q" id="q"></div>
+  </div>
+  <div class="talk">
+    <div class="fox" id="gfox"></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+  </div>
+  <div class="pad" id="pad"></div>
+</section>
+
+<section class="screen res" id="result">
+  <div class="fox bob" id="rfox"></div>
+  <div class="rstars" id="rstars"></div>
+  <div class="big" id="rbig"></div>
+  <p class="sub" id="rtxt"></p>
+  <div class="rgrade"><span>Hinne</span><b class="g" id="rgrade"></b><span id="rerr"></span></div>
+  <div class="master" id="rmaster" hidden></div>
+  <div class="row">
+    <button class="go" id="again">Mängi uuesti</button>
+    <button class="ghost" id="change">Muuda seadeid</button>
+  </div>
+</section>
+
+</main>
+<script>
+{
+const OPS=[{v:'add',s:'+',t:'Liitmine'},{v:'sub',s:'−',t:'Lahutamine'},{v:'mix',s:'±',t:'Segamini'}];
+const LIMS=[10,20,30,40,50,60,70,80,90,100];
+const CNTS=[20,30,40,50];
+const STAR='<svg viewBox="0 0 24 24"><path fill="#ff9f1c" d="M12 2l3 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.6 5.6 21.2l1.6-7.1L1.8 9.3 9 8.6z"/></svg>';
+const PRAISE=['Tubli!','Õige!','Super!','Väga hea!','Vahva!','Täpselt!'];
+const $=id=>document.getElementById(id);
+const ASK=['Mis vastus tuleb?','Mõtle rahulikult!','Sa saad hakkama!','Arvuta ja vajuta OK!'];
+
+function fox(m){
+  const D='#3a2216';
+  const eyes=m==='happy'
+    ?`<path d="M37 63q7-9 14 0M69 63q7-9 14 0" fill="none" stroke="${D}" stroke-width="4.5" stroke-linecap="round"/>`
+    :`<ellipse cx="44" cy="62" rx="5.5" ry="7" fill="${D}"/><ellipse cx="76" cy="62" rx="5.5" ry="7" fill="${D}"/><circle cx="46" cy="59" r="2" fill="#fff"/><circle cx="78" cy="59" r="2" fill="#fff"/>`
+     +(m==='sad'?`<path d="M36 50l13 4M84 50l-13 4" stroke="${D}" stroke-width="3.5" stroke-linecap="round"/>`:'');
+  const mouth=m==='happy'
+    ?`<path d="M51 86q9 14 18 0z" fill="#d6365a" stroke="${D}" stroke-width="3" stroke-linejoin="round"/>`
+    :m==='sad'
+    ?`<path d="M53 93q7-6 14 0" fill="none" stroke="${D}" stroke-width="3.5" stroke-linecap="round"/>`
+    :`<path d="M53 86q7 6 7 0q0 6 7 0" fill="none" stroke="${D}" stroke-width="3.5" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="Rebane Rebi">
+  <path d="M20 58L28 10L60 34Z M100 58L92 10L60 34Z" fill="#f47a2c" stroke="#f47a2c" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M29 46L32 22L47 36Z M91 46L88 22L73 36Z" fill="#5a2c1c" stroke="#5a2c1c" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="60" cy="68" rx="48" ry="43" fill="#ff8a3d"/>
+  <path d="M14 72q22-12 46 8q24-20 46-8q-4 36-46 38q-42-2-46-38z" fill="#fff6ea"/>
+  <ellipse cx="30" cy="80" rx="8" ry="5" fill="#ff9fb4" opacity=".8"/><ellipse cx="90" cy="80" rx="8" ry="5" fill="#ff9fb4" opacity=".8"/>
+  ${eyes}
+  <ellipse cx="60" cy="79" rx="7" ry="5" fill="${D}"/><ellipse cx="58" cy="77.5" rx="2.2" ry="1.4" fill="#fff" opacity=".7"/>
+  ${mouth}
+</svg>`;
+}
+function setFox(el,m,a){el.innerHTML=fox(m);if(a){el.classList.remove('hop','sad');void el.offsetWidth;el.classList.add(a)}}
+setFox($('hfox'),'happy');
+
+let cfg={op:'add',lim:10,cnt:20};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('mata-cfg')||'{}'))}catch(e){}
+if(!LIMS.includes(cfg.lim))cfg.lim=10;
+if(!CNTS.includes(cfg.cnt))cfg.cnt=20;
+
+let results=[];
+const drawers=[];
+function redrawAll(){for(const d of drawers)d()}
+function opts(el,list,key,html){
+  const draw=()=>{el.innerHTML=list.map((x,i)=>`<button class="opt" data-i="${i}" aria-pressed="${cfg[key]===(x.v??x)}">${html(x)}</button>`).join('')};
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=list[b.dataset.i];cfg[key]=x.v??x;save();redrawAll()});
+  drawers.push(draw);
+}
+function save(){try{localStorage.setItem('mata-cfg',JSON.stringify(cfg))}catch(e){}}
+// täht = üks 100% mäng samade valikutega (tehe + piir + ülesannete arv)
+function starsFor(op,lim,n){return results.filter(r=>r.op===op&&+r.lim===lim&&+r.n===n&&+r.ok===+r.n).length}
+function cup(){return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="#ffc21a" stroke="#c98a00" stroke-width="2.5"/><path d="M18 13H9a9 9 0 0 0 11 14M46 13h9a9 9 0 0 1-11 14" fill="none" stroke="#c98a00" stroke-width="4" stroke-linecap="round"/><rect x="28" y="36" width="8" height="10" fill="#ffc21a" stroke="#c98a00" stroke-width="2.5"/><rect x="18" y="46" width="28" height="9" rx="3" fill="#ff8a3d" stroke="#c2581b" stroke-width="2.5"/><path d="M27 15l3 6 6 1-4.5 4 1 6-5.5-3" fill="#fff6c2"/></svg>`}
+opts($('ops'),OPS,'op',x=>`<b>${x.s}</b><small>${x.t}</small>`);
+opts($('cnts'),CNTS,'cnt',x=>`<b>${x}</b><small>tk</small>`);
+opts($('lims'),LIMS,'lim',x=>{
+  const s=starsFor(cfg.op,x,cfg.cnt);
+  return `<b>${x}</b>`+(s>=5
+    ?`<span class="mcup" title="Meister!">${cup()}</span>`
+    :`<span class="ms" aria-label="${s} tähte 5-st">${'★'.repeat(s)}<i>${'★'.repeat(5-s)}</i></span>`);
+});
+redrawAll();
+
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function make(){
+  const N=cfg.lim,op=cfg.op==='mix'?(Math.random()<.5?'add':'sub'):cfg.op;
+  if(op==='add'){const a=rnd(1,N-1),b=rnd(1,N-a);return{a,b,s:'+',r:a+b}}
+  const a=rnd(2,N),b=rnd(1,a-1);return{a,b,s:'−',r:a-b};
+}
+
+let qs=[],i=0,score=0,input='',tries=0,busy=false;
+function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id)}
+function start(){
+  qs=[];let last='';
+  while(qs.length<cfg.cnt){const q=make(),k=q.a+q.s+q.b;if(k!==last||cfg.lim<=3){qs.push(q);last=k}}
+  i=0;score=0;show('game');next(true);
+}
+function next(first){
+  if(!first)i++;
+  if(i>=qs.length)return finish();
+  input='';tries=0;busy=false;$('msg').textContent=ASK[rnd(0,ASK.length-1)];$('msg').className='msg';
+  setFox($('gfox'),'calm');
+  draw();
+}
+function draw(){
+  const q=qs[i];
+  $('q').innerHTML=`${q.a} ${q.s} ${q.b} = <span class="ans${input?'':' empty'}">${input||'?'}</span>`;
+  $('score').textContent=score;
+  $('prog').style.width=(i/qs.length*100)+'%';
+}
+function anim(c){const b=$('board');b.classList.remove('shake','pop');void b.offsetWidth;b.classList.add(c)}
+function check(){
+  if(busy||!input)return;
+  const q=qs[i],m=$('msg');
+  if(+input===q.r){
+    if(tries===0)score++;
+    busy=true;m.textContent=PRAISE[rnd(0,PRAISE.length-1)];m.className='msg good';anim('pop');setFox($('gfox'),'happy','hop');draw();
+    setTimeout(()=>next(),1000);
+  }else if(tries===0){
+    tries++;input='';m.textContent='Peaaegu! Proovi uuesti.';m.className='msg bad';anim('shake');setFox($('gfox'),'sad','sad');draw();
+  }else{
+    busy=true;input=String(q.r);m.textContent='Õige vastus on '+q.r+'. Järgmine kord läheb paremini!';m.className='msg bad';setFox($('gfox'),'sad','sad');draw();
+    setTimeout(()=>next(),1900);
+  }
+}
+function press(k){
+  if(busy)return;
+  if(k==='del')input=input.slice(0,-1);
+  else if(k==='ok')return check();
+  else if(input.length<3)input=(input==='0'?'':input)+k;
+  draw();
+}
+$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','del','0','ok'].map(k=>
+  `<button class="k ${k==='del'?'del':k==='ok'?'ok':''}" data-k="${k}" aria-label="${k==='del'?'Kustuta':k==='ok'?'Kontrolli':k}">${k==='del'?'⌫':k==='ok'?'OK':k}</button>`).join('');
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)});
+document.addEventListener('keydown',e=>{
+  if(!$('game').classList.contains('on'))return;
+  if(/^[0-9]$/.test(e.key))press(e.key);
+  else if(e.key==='Backspace')press('del');
+  else if(e.key==='Enter'){e.preventDefault();press('ok')}
+});
+
+function finish(){
+  $('prog').style.width='100%';
+  const n=qs.length,p=score/n,st=p===1?3:p>=.7?2:p>=.4?1:0;
+  $('rstars').innerHTML=[0,1,2].map(j=>`<span class="${j<st?'':'dim'}">${STAR}</span>`).join('');
+  setFox($('rfox'),p>=.4?'happy':'calm');
+  const err=n-score,g=grade(score,n);
+  $('rgrade').textContent=gtxt({g,ok:score,n});$('rgrade').className='g g'+g+(score===n?' plus':'');
+  $('rerr').textContent=err===0?'Vigu ei olnud!':err===1?'1 viga':err+' viga';
+  addResult({t:Date.now(),op:cfg.op,lim:cfg.lim,n,ok:score,err,g});
+  const M=$('rmaster'),what=`${({add:'liitmise',sub:'lahutamise',mix:'segatehete'})[cfg.op]} ${cfg.lim} piires`;
+  M.hidden=score!==n;M.className='master';
+  if(score===n){
+    const s=starsFor(cfg.op,cfg.lim,n);
+    if(s===5){
+      M.classList.add('win');
+      M.innerHTML=`<div class="bigcup">${cup()}</div><b>Palju õnne!</b><span>Said karika! Oled ${esc(what)} meister!</span>`;
+      setFox($('rfox'),'happy','hop');
+    }else if(s>5){
+      M.innerHTML=`<span class="mcup">${cup()}</span><span>Oled juba ${esc(what)} meister! Proovi nüüd suuremat piiri.</span>`;
+    }else{
+      M.innerHTML=`<span class="ms big">${'★'.repeat(s)}<i>${'★'.repeat(5-s)}</i></span><span>Said tähe! Karikani on veel ${5-s} ${5-s===1?'täht':'tähte'}.</span>`;
+    }
+  }
+  redrawAll();
+  $('rbig').textContent=`${score} / ${n}`;
+  $('rtxt').textContent=p===1?'Kõik õige! Oled matemaatikameister!':p>=.7?'Väga tubli! Peaaegu kõik õige.':p>=.4?'Hea töö! Harjuta veel natuke.':'Hea algus! Proovime uuesti.';
+  show('result');
+}
+/* --- tulemused --- */
+function grade(ok,n){const p=ok/n*100;return p>=90?5:p>=75?4:p>=50?3:p>=20?2:1}
+const gtxt=r=>+r.ok===+r.n?'5+':String(+r.g);
+const OPN={add:'Liitmine',sub:'Lahutamine',mix:'Segamini'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db=null,uid=null,cloud='wait';
+function localLoad(){try{return JSON.parse(localStorage.getItem('mata-res')||'[]')}catch(e){return[]}}
+function localSave(){try{localStorage.setItem('mata-res',JSON.stringify(results.slice(0,300)))}catch(e){}}
+results=localLoad();redrawAll();
+function sortRes(){results.sort((a,b)=>b.t-a.t)}
+async function addResult(r){
+  r.id=r.t+'-'+Math.random().toString(36).slice(2,7);
+  results.unshift(r);localSave();
+  if(db&&uid){try{await db.doc('data/users/'+uid+'/'+r.id).set(r)}catch(e){}}
+}
+async function loadCloud(){
+  try{
+    const snap=await db.collection('data/users/'+uid).get();
+    const byId=new Map(results.map(r=>[r.id,r]));
+    for(const d of snap.docs){const r=d.data();if(r&&r.t)byId.set(r.id||d.id,{...r})}
+    // kohalikud, mida pilves pole, saadame üles
+    const have=new Set(snap.docs.map(d=>(d.data()||{}).id||d.id));
+    for(const r of results)if(r.id&&!have.has(r.id)){try{await db.doc('data/users/'+uid+'/'+r.id).set(r)}catch(e){}}
+    results=[...byId.values()];sortRes();localSave();cloud='on';redrawAll();
+  }catch(e){cloud='off'}
+  if($('history').classList.contains('on'))drawHist();
+}
+(async()=>{
+  const t=setTimeout(()=>{if(cloud==='wait'){cloud='off';if($('history').classList.contains('on'))drawHist()}},10000);
+  try{
+    if(!window.claude||!claude.use)throw 0;
+    const u=await claude.use('user'),d=await claude.use('db');
+    if(!u||!d)throw 0;
+    uid=await u.id();db=d;clearTimeout(t);await loadCloud();
+  }catch(e){clearTimeout(t);cloud='off'}
+})();
+function fmt(t){const d=new Date(t);return d.toLocaleDateString('et-EE',{day:'numeric',month:'numeric',year:'numeric'})+' kell '+d.toLocaleTimeString('et-EE',{hour:'2-digit',minute:'2-digit'})}
+function drawHist(){
+  sortRes();
+  const n=results.length;
+  const avg=n?(results.reduce((s,r)=>s+r.g,0)/n).toFixed(1).replace('.',','):'–';
+  const fives=results.filter(r=>r.g===5).length;
+  $('sum').innerHTML=`<div><b>${n}</b><span>mängu</span></div><div><b>${avg}</b><span>keskmine hinne</span></div><div><b>${fives}</b><span>viite</span></div>`;
+  $('list').innerHTML=n?results.map(r=>`<div class="it"><span class="g g${+r.g}${+r.ok===+r.n?' plus':''}">${gtxt(r)}</span><div><b>${esc(fmt(r.t))}</b><small>${esc(OPN[r.op]||'')} · ${+r.lim} piires · ${+r.n} ülesannet</small></div><div class="e">${+r.err===0?'0 viga':+r.err===1?'1 viga':+r.err+' viga'}<small>${+r.ok}/${+r.n} õige</small></div></div>`).join('')
+    :'<div class="empty">Siin pole veel tulemusi. Mängi esimene mäng ja Rebi paneb tulemuse kirja!</div>';
+  $('hnote').textContent=cloud==='on'?'Tulemused on salvestatud sinu Claude\'i kontole ja on näha igas seadmes.':cloud==='wait'?'Laen tulemusi…':'Tulemused on salvestatud ainult selles seadmes.';
+  $('hnote').insertAdjacentHTML('beforeend','<br>Hinne: kõik õige = 5+, 90% ja rohkem = 5, 75% = 4, 50% = 3, 20% = 2, alla selle = 1.');
+}
+$('hist').addEventListener('click',()=>{drawHist();show('history')});
+$('hback').addEventListener('click',()=>show('setup'));
+$('start').addEventListener('click',start);
+$('again').addEventListener('click',start);
+$('change').addEventListener('click',()=>show('setup'));
+$('quit').addEventListener('click',()=>show('setup'));
+}
+</script>
+</body>
+</html>
