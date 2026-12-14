@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Matemaatika lapsele</title>
 <meta name="claude:search" content="Lastele mõeldud matemaatikamäng, kus saab harjutada liitmist, lahutamist või segatehteid. Laps valib tehte ja raskuse (iga kümnend 10-st 100-ni) ja ülesannete arvu (20–50) ning vastab suurte numbrinuppudega. Rõõmsavärviline, tähtedega punktiarvestus nagu harjutusvihik või aritmeetikaviktoriin. Ümar armas rebane kiidab ja julgustab last. Tulemuste lehel on iga mängu kuupäev, vigade arv ja hinne viiepallisüsteemis.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffd23f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -99,6 +103,8 @@ button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
 .master.win b{font-size:28px}
 .bigcup{width:110px;height:110px;animation:pop 1s ease-in-out 3}
 #hist{margin-top:12px}
+.inst{margin-top:12px;background:var(--teal);color:#fff;box-shadow:0 4px 0 light-dark(#087878,#178f89)}
+.inst[hidden]{display:none}
 .ht{font-size:28px;margin:0}
 .rgrade{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:20px;padding:10px 18px;margin-top:14px;font-weight:600;box-shadow:0 4px 0 var(--line)}
 .g{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;font-size:30px;color:#fff;background:var(--teal)}
@@ -143,6 +149,7 @@ button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
 
   <button class="go" id="start">Alusta!</button>
   <button class="ghost" id="hist">Minu tulemused</button>
+  <button class="ghost inst" id="install" hidden>Paigalda rakendus telefoni</button>
 </section>
 
 <section class="screen" id="history">
@@ -384,6 +391,14 @@ function drawHist(){
 }
 $('hist').addEventListener('click',()=>{drawHist();show('history')});
 $('hback').addEventListener('click',()=>show('setup'));
+/* --- rakendusena paigaldamine (töötab GitHub Pagesis, mitte claude.ai lingis) --- */
+let instEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('install').hidden=false});
+window.addEventListener('appinstalled',()=>{instEv=null;$('install').hidden=true});
+$('install').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('install').hidden=true});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.(ai|site)|claudeusercontent/.test(location.hostname)){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
 $('start').addEventListener('click',start);
 $('again').addEventListener('click',start);
 $('change').addEventListener('click',()=>show('setup'));
