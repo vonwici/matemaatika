@@ -199,7 +199,7 @@ button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
   <div class="master" id="rmaster" hidden></div>
   <div class="row">
     <button class="go" id="again">Mängi uuesti</button>
-    <button class="ghost" id="change">Muuda seadeid</button>
+    <button class="ghost" id="change">Avaleht</button>
   </div>
 </section>
 
@@ -436,17 +436,32 @@ opts($('lims'),LIMS,'lim',x=>{
 redrawAll();
 
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-function make(){
-  const N=cfg.lim,op=cfg.op==='mix'?(Math.random()<.5?'add':'sub'):cfg.op;
-  if(op==='add'){const a=rnd(1,N-1),b=rnd(1,N-a);return{a,b,s:'+',r:a+b}}
-  const a=rnd(2,N),b=rnd(1,a-1);return{a,b,s:'−',r:a-b};
+// kõik võimalikud ülesanded valitud tehte ja piiri jaoks
+function pool(){
+  const N=cfg.lim,P=[],add=cfg.op!=='sub',sub=cfg.op!=='add';
+  if(add)for(let a=1;a<N;a++)for(let b=1;a+b<=N;b++)P.push({a,b,s:'+',r:a+b});
+  if(sub)for(let a=2;a<=N;a++)for(let b=1;b<a;b++)P.push({a,b,s:'−',r:a-b});
+  return P;
+}
+function shuf(A){for(let k=A.length-1;k>0;k--){const j=rnd(0,k);[A[k],A[j]]=[A[j],A[k]]}return A}
+// vali n ülesannet nii, et kordusi oleks võimalikult vähe
+function pickTasks(n){
+  const P=shuf(pool()),used=new Set(),key=q=>q.a+q.s+q.b;
+  let out=[];
+  // 1) esmalt ülesanded, mille "paarilist" pole veel (3+5 ja 5+3 loetakse sarnaseks)
+  for(const q of P){if(out.length>=n)break;if(q.s==='+'&&used.has(q.b+'+'+q.a))continue;out.push(q);used.add(key(q))}
+  // 2) siis ülejäänud erinevad ülesanded
+  for(const q of P){if(out.length>=n)break;if(!used.has(key(q))){out.push(q);used.add(key(q))}}
+  out=shuf(out);
+  // 3) kui erinevaid ülesandeid ei jätku, võta uuesti, aga mitte kaht sama järjest
+  while(out.length<n)for(const q of shuf(P.slice())){if(out.length>=n)break;if(key(q)!==key(out[out.length-1]))out.push(q)}
+  return out;
 }
 
 let qs=[],i=0,score=0,input='',tries=0,busy=false;
 function show(id){if(id!=='result')fxStop();for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id)}
 function start(){
-  qs=[];let last='';
-  while(qs.length<cfg.cnt){const q=make(),k=q.a+q.s+q.b;if(k!==last||cfg.lim<=3){qs.push(q);last=k}}
+  qs=pickTasks(cfg.cnt);
   i=0;score=0;show('game');next(true);
 }
 function next(first){
