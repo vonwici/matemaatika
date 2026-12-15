@@ -58,6 +58,18 @@ button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
 .q{font-size:clamp(48px,15vw,76px);font-weight:700;line-height:1.1;white-space:nowrap}
 .q .ans{display:inline-block;min-width:1.4em;border-bottom:6px solid var(--teal);color:var(--teal)}
 .q .ans.empty{color:transparent}
+.q.x{font-size:clamp(26px,8vw,50px)}
+.q.x{padding-top:1.9em}
+.grp{display:inline-block;position:relative;border-top:3px solid light-dark(#9fdcd7,#2f6f6a);border-radius:.5em .5em 0 0;padding:.08em .12em 0;line-height:1.1}
+.op1{position:relative;display:inline-block}
+.mq{position:absolute;left:50%;bottom:calc(100% + .2em);transform:translateX(-50%);font-size:max(.8em,24px);line-height:1}
+.q .mq .ans{display:inline-block;min-width:1.9em;padding:.12em .15em;border:3px dashed var(--teal);border-radius:12px;background:light-dark(#f2fbfa,#1f3a3a);color:var(--teal)}
+.q .mq .ans.empty{color:transparent}
+.q .mq .ans.act{border-style:solid}
+.q .mq .ans.done{border:3px solid var(--ok);color:var(--ok);background:light-dark(#eafbf1,#173a28)}
+.ans[data-f]{cursor:pointer;border-radius:10px 10px 0 0;padding:0 .12em}
+.ans.act{background:light-dark(#d9f5f2,#174a46);box-shadow:0 0 0 3px var(--teal)}
+.ans.done{color:var(--ok);border-bottom-color:var(--ok)}
 .fox svg{display:block;width:100%;height:100%}
 .hero .fox{width:90px;height:122px;flex:none}
 #rfox{width:140px;height:189px}
@@ -149,7 +161,7 @@ button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
   </div>
 
   <h2>Mis tehted?</h2>
-  <div class="opts" id="ops"></div>
+  <div class="opts n4" id="ops"></div>
 
   <h2>Mitu ülesannet?</h2>
   <div class="opts n4" id="cnts"></div>
@@ -206,7 +218,7 @@ button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
 </main>
 <script>
 {
-const OPS=[{v:'add',s:'+',t:'Liitmine'},{v:'sub',s:'−',t:'Lahutamine'},{v:'mix',s:'±',t:'Segamini'}];
+const OPS=[{v:'add',s:'+',t:'Liitmine'},{v:'sub',s:'−',t:'Lahutamine'},{v:'mix',s:'±',t:'Segamini'},{v:'ext',s:'+−',t:'Ekstreem'}];
 const LIMS=[10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100];
 const CNTS=[20,30,40,50];
 const STAR='<svg viewBox="0 0 24 24"><path fill="#ff9f1c" d="M12 2l3 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.6 5.6 21.2l1.6-7.1L1.8 9.3 9 8.6z"/></svg>';
@@ -445,7 +457,24 @@ function pool(){
 }
 function shuf(A){for(let k=A.length-1;k>0;k--){const j=rnd(0,k);[A[k],A[j]]=[A[j],A[k]]}return A}
 // vali n ülesannet nii, et kordusi oleks võimalikult vähe
+// ekstreem: kolm arvu, nt 5 + 3 − 4. Kõik arvud, vahetulemus ja vastus jäävad piiri sisse.
+function extTask(){
+  const N=cfg.lim,s1=Math.random()<.5?'+':'−';
+  let a,b,m;
+  if(s1==='+'){a=rnd(1,N-1);b=rnd(1,N-a);m=a+b}else{a=rnd(2,N);b=rnd(1,a-1);m=a-b}
+  let s2=Math.random()<.5?'+':'−';
+  if(m>=N)s2='−';else if(m<=1)s2='+';
+  const c=s2==='+'?rnd(1,N-m):rnd(1,m-1);
+  return{x:1,a,b,c,s:s1,s2,m,r:s2==='+'?m+c:m-c};
+}
+function pickExt(n){
+  const out=[],used=new Set(),key=q=>`${q.a}${q.s}${q.b}${q.s2}${q.c}`;
+  for(let t=0;out.length<n&&t<n*300;t++){const q=extTask(),k=key(q);if(!used.has(k)){used.add(k);out.push(q)}}
+  while(out.length<n){const q=extTask();if(key(q)!==key(out[out.length-1]))out.push(q)}
+  return out;
+}
 function pickTasks(n){
+  if(cfg.op==='ext')return pickExt(n);
   const P=shuf(pool()),used=new Set(),key=q=>q.a+q.s+q.b;
   let out=[];
   // 1) esmalt ülesanded, mille "paarilist" pole veel (3+5 ja 5+3 loetakse sarnaseks)
@@ -459,6 +488,8 @@ function pickTasks(n){
 }
 
 let qs=[],i=0,score=0,input='',tries=0,busy=false;
+// ekstreemi vahetulemuse kast: mid = sisestus, midOk = õigesti täidetud, field = 'm' (vahetulemus) või 'r' (vastus)
+let mid='',midOk=false,field='r';
 function show(id){if(id!=='result')fxStop();for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id)}
 function start(){
   qs=pickTasks(cfg.cnt);
@@ -467,19 +498,51 @@ function start(){
 function next(first){
   if(!first)i++;
   if(i>=qs.length)return finish();
-  input='';tries=0;busy=false;$('msg').textContent=ASK[rnd(0,ASK.length-1)];$('msg').className='msg';
+  input='';tries=0;busy=false;mid='';midOk=false;
+  const q=qs[i];field=q.x?'m':'r';
+  $('msg').textContent=q.x?`Arvuta kõigepealt ${q.a} ${q.s} ${q.b} ja kirjuta see üles kasti.`:ASK[rnd(0,ASK.length-1)];$('msg').className='msg';
   setFox($('gfox'),'calm');
   draw();
 }
 function draw(){
   const q=qs[i];
-  $('q').innerHTML=`${q.a} ${q.s} ${q.b} = <span class="ans${input?'':' empty'}">${input||'?'}</span>`;
+  const box=(v,f,big)=>`<span class="ans${v?'':' empty'}${q.x&&field===f&&!busy?' act':''}${f==='m'&&midOk?' done':''}"${q.x?` data-f="${f}" role="button" aria-label="${f==='m'?'Vahetulemus':'Vastus'}"`:''}>${v||'?'}</span>`;
+  if(q.x){
+    $('q').className='q x';
+    // vahetulemuse kast on esimese märgi kohal, kaar näitab, milliseid arve see puudutab
+    $('q').innerHTML=`<span class="grp">${q.a} <span class="op1">${q.s}<span class="mq">${box(mid,'m')}</span></span> ${q.b}</span> ${q.s2} ${q.c} = ${box(input,'r')}`;
+  }else{
+    $('q').className='q';
+    $('q').innerHTML=`${q.a} ${q.s} ${q.b} = ${box(input,'r')}`;
+  }
+  fitQ();
   $('score').textContent=score;
   $('prog').style.width=(i/qs.length*100)+'%';
 }
+// kui ülesanne ei mahu ekraanile, tee kiri nii palju väiksemaks, et mahuks
+function fitQ(){
+  const Q=$('q');Q.style.fontSize='';
+  const w=Q.clientWidth,sw=Q.scrollWidth;
+  if(w&&sw>w)Q.style.fontSize=(parseFloat(getComputedStyle(Q).fontSize)*w/sw*.97)+'px';
+}
+addEventListener('resize',()=>{if($('game').classList.contains('on'))fitQ()});
 function anim(c){const b=$('board');b.classList.remove('shake','pop');void b.offsetWidth;b.classList.add(c)}
+// vahetulemuse kontroll: ainult abiks, vigu ei loeta
+function checkMid(){
+  const q=qs[i],m=$('msg');
+  if(busy||!mid)return;
+  if(+mid===q.m){
+    midOk=true;field='r';SND.tap();tone(880,.05,.18);
+    m.textContent=`Õige, ${q.m}! Nüüd ${q.m} ${q.s2} ${q.c}.`;m.className='msg good';
+  }else{
+    mid='';SND.try();m.textContent=`Proovi veel: kui palju on ${q.a} ${q.s} ${q.b}?`;m.className='msg try';setFox($('gfox'),'cheer','wave');
+  }
+  draw();
+}
 function check(){
-  if(busy||!input)return;
+  if(busy)return;
+  if(field==='m')return checkMid();
+  if(!input)return;
   const q=qs[i],m=$('msg');
   if(+input===q.r){
     if(tries===0)score++;
@@ -488,18 +551,26 @@ function check(){
   }else if(tries===0){
     tries++;input='';SND.try();m.textContent=TRY[rnd(0,TRY.length-1)];m.className='msg try';setFox($('gfox'),'cheer','wave');draw();
   }else{
-    busy=true;input=String(q.r);SND.show();m.textContent='Vastus on '+q.r+'. Nüüd sa tead seda! Lähme edasi!';m.className='msg try';setFox($('gfox'),'cheer','wave');draw();
+    busy=true;input=String(q.r);if(q.x){mid=String(q.m);midOk=true}SND.show();m.textContent='Vastus on '+q.r+'. Nüüd sa tead seda! Lähme edasi!';m.className='msg try';setFox($('gfox'),'cheer','wave');draw();
     setTimeout(()=>next(),1900);
   }
 }
 function press(k){
   if(busy)return;
   if(k!=='ok')SND.tap();
-  if(k==='del')input=input.slice(0,-1);
-  else if(k==='ok')return check();
-  else if(input.length<3)input=(input==='0'?'':input)+k;
+  if(k==='ok')return check();
+  let v=field==='m'?mid:input;
+  if(k==='del')v=v.slice(0,-1);
+  else if(v.length<3)v=(v==='0'?'':v)+k;
+  if(field==='m')mid=v;else input=v;
   draw();
 }
+// ekstreemis saab kasti puudutades valida, kuhu kirjutada
+$('q').addEventListener('click',e=>{
+  const b=e.target.closest('[data-f]');if(!b||busy)return;
+  if(b.dataset.f==='m'&&midOk)return;
+  field=b.dataset.f;draw();
+});
 $('pad').innerHTML=['1','2','3','4','5','6','7','8','9','del','0','ok'].map(k=>
   `<button class="k ${k==='del'?'del':k==='ok'?'ok':''}" data-k="${k}" aria-label="${k==='del'?'Kustuta':k==='ok'?'Kontrolli':k}">${k==='del'?'⌫':k==='ok'?'OK':k}</button>`).join('');
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)});
@@ -519,7 +590,7 @@ function finish(){
   $('rgrade').textContent=gtxt({g,ok:score,n});$('rgrade').className='g g'+g+(score===n?' plus':'');
   $('rerr').textContent=err===0?'Vigu ei olnud!':err===1?'1 viga':err+' viga';
   addResult({t:Date.now(),op:cfg.op,lim:cfg.lim,n,ok:score,err,g});
-  const M=$('rmaster'),what=`${({add:'liitmise',sub:'lahutamise',mix:'segatehete'})[cfg.op]} ${cfg.lim} piires`;
+  const M=$('rmaster'),what=`${({add:'liitmise',sub:'lahutamise',mix:'segatehete',ext:'ekstreemtehete'})[cfg.op]} ${cfg.lim} piires`;
   M.hidden=score!==n;M.className='master';
   if(score===n){
     const s=starsFor(cfg.op,cfg.lim,n);
@@ -547,7 +618,7 @@ function finish(){
 /* --- tulemused --- */
 function grade(ok,n){const p=ok/n*100;return p>=90?5:p>=75?4:p>=50?3:p>=20?2:1}
 const gtxt=r=>+r.ok===+r.n?'5+':String(+r.g);
-const OPN={add:'Liitmine',sub:'Lahutamine',mix:'Segamini'};
+const OPN={add:'Liitmine',sub:'Lahutamine',mix:'Segamini',ext:'Ekstreem'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let db=null,uid=null,cloud='wait';
 function localLoad(){try{return JSON.parse(localStorage.getItem('mata-res')||'[]')}catch(e){return[]}}
