@@ -1,5 +1,5 @@
 // Rebi offline-tugi. Muuda VERSIOON, kui laed üles uue index.html, et telefonid saaksid uue versiooni.
-const VERSIOON = 'mata-v1';
+const VERSIOON = 'mata-v2';
 const FAILID = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

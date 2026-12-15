@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Matemaatika lapsele</title>
-<meta name="claude:search" content="Lastele mõeldud matemaatikamäng, kus saab harjutada liitmist, lahutamist või segatehteid. Laps valib tehte ja raskuse (iga kümnend 10-st 100-ni) ja ülesannete arvu (20–50) ning vastab suurte numbrinuppudega. Rõõmsavärviline, tähtedega punktiarvestus nagu harjutusvihik või aritmeetikaviktoriin. Ümar armas rebane kiidab ja julgustab last. Tulemuste lehel on iga mängu kuupäev, vigade arv ja hinne viiepallisüsteemis.">
+<meta name="claude:search" content="Lastele mõeldud matemaatikamäng, kus saab harjutada liitmist, lahutamist või segatehteid. Laps valib tehte ja raskuse (iga kümnend 10-st 100-ni) ja ülesannete arvu (20–50) ning vastab suurte numbrinuppudega. Rõõmsavärviline, tähtedega punktiarvestus nagu harjutusvihik või aritmeetikaviktoriin. Ümar armas rebane, kel on keha, käed ja kohev saba, kiidab ja julgustab last ka vale vastuse korral. Tulemuste lehel on iga mängu kuupäev, vigade arv ja hinne viiepallisüsteemis.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ffd23f">
 <link rel="icon" href="icon-192.png">
@@ -59,16 +59,17 @@ button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
 .q .ans{display:inline-block;min-width:1.4em;border-bottom:6px solid var(--teal);color:var(--teal)}
 .q .ans.empty{color:transparent}
 .fox svg{display:block;width:100%;height:100%}
-.hero .fox{width:104px;height:104px;flex:none}
-#rfox{width:170px;height:170px}
+.hero .fox{width:90px;height:122px;flex:none}
+#rfox{width:140px;height:189px}
 .talk{display:flex;align-items:center;gap:10px;margin:0 0 14px}
-#gfox{width:76px;height:76px;flex:none}
+#gfox{width:68px;height:92px;flex:none}
 .msg{flex:1;position:relative;background:var(--card);border-radius:18px;padding:10px 14px;min-height:52px;display:flex;align-items:center;font-size:20px;font-weight:600;box-shadow:0 4px 0 var(--line)}
 .msg::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-9px;border:9px solid transparent;border-left:0;border-right-color:var(--card)}
-.msg.good{color:var(--ok)}.msg.bad{color:var(--pink)}
+.msg.good{color:var(--ok)}.msg.try{color:var(--teal)}
 .bob{animation:bob 2.4s ease-in-out infinite}
 .fox.hop{animation:hop .5s}
-.fox.sad{animation:tilt .6s}
+.fox.wave .wavearm{transform-origin:86px 116px;animation:wave .5s ease-in-out 3}
+@keyframes wave{50%{transform:rotate(-18deg)}}
 @keyframes bob{50%{transform:translateY(-6px)}}
 @keyframes hop{40%{transform:translateY(-16px) rotate(-6deg)}}
 @keyframes tilt{30%{transform:rotate(-8deg)}70%{transform:rotate(6deg)}}
@@ -198,22 +199,28 @@ const OPS=[{v:'add',s:'+',t:'Liitmine'},{v:'sub',s:'−',t:'Lahutamine'},{v:'mix
 const LIMS=[10,20,30,40,50,60,70,80,90,100];
 const CNTS=[20,30,40,50];
 const STAR='<svg viewBox="0 0 24 24"><path fill="#ff9f1c" d="M12 2l3 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.6 5.6 21.2l1.6-7.1L1.8 9.3 9 8.6z"/></svg>';
+const TRY=['Peaaegu! Proovi veel kord!','Hea katse! Sa saad hakkama!','Mõtle uuesti, ma usun sinusse!','Pole hullu! Proovime koos uuesti!'];
 const PRAISE=['Tubli!','Õige!','Super!','Väga hea!','Vahva!','Täpselt!'];
 const $=id=>document.getElementById(id);
 const ASK=['Mis vastus tuleb?','Mõtle rahulikult!','Sa saad hakkama!','Arvuta ja vajuta OK!'];
 
+// meeleolud: calm (rahulik), happy (rõõmus, käed üleval), cheer (julgustab, lehvitab käega)
 function fox(m){
-  const D='#3a2216';
+  const D='#3a2216',O='#f47a2c',P='#5a2c1c',W='#fff6ea';
   const eyes=m==='happy'
     ?`<path d="M37 63q7-9 14 0M69 63q7-9 14 0" fill="none" stroke="${D}" stroke-width="4.5" stroke-linecap="round"/>`
-    :`<ellipse cx="44" cy="62" rx="5.5" ry="7" fill="${D}"/><ellipse cx="76" cy="62" rx="5.5" ry="7" fill="${D}"/><circle cx="46" cy="59" r="2" fill="#fff"/><circle cx="78" cy="59" r="2" fill="#fff"/>`
-     +(m==='sad'?`<path d="M36 50l13 4M84 50l-13 4" stroke="${D}" stroke-width="3.5" stroke-linecap="round"/>`:'');
-  const mouth=m==='happy'
-    ?`<path d="M51 86q9 14 18 0z" fill="#d6365a" stroke="${D}" stroke-width="3" stroke-linejoin="round"/>`
-    :m==='sad'
-    ?`<path d="M53 93q7-6 14 0" fill="none" stroke="${D}" stroke-width="3.5" stroke-linecap="round"/>`
-    :`<path d="M53 86q7 6 7 0q0 6 7 0" fill="none" stroke="${D}" stroke-width="3.5" stroke-linecap="round"/>`;
-  return `<svg viewBox="0 0 120 120" role="img" aria-label="Rebane Rebi">
+    :`<ellipse cx="44" cy="62" rx="5.5" ry="7" fill="${D}"/><ellipse cx="76" cy="62" rx="5.5" ry="7" fill="${D}"/><circle cx="46" cy="59" r="2" fill="#fff"/><circle cx="78" cy="59" r="2" fill="#fff"/>`;
+  const mouth=m==='calm'
+    ?`<path d="M53 86q7 6 7 0q0 6 7 0" fill="none" stroke="${D}" stroke-width="3.5" stroke-linecap="round"/>`
+    :`<path d="M51 86q9 14 18 0z" fill="#d6365a" stroke="${D}" stroke-width="3" stroke-linejoin="round"/>`;
+  const arm=(x,a)=>`<g transform="rotate(${a} ${x} 116)"><rect x="${x-6}" y="113" width="12" height="27" rx="6" fill="${O}"/><circle cx="${x}" cy="137" r="6.5" fill="${P}"/></g>`;
+  const arms=m==='happy'?arm(34,150)+arm(86,-150):m==='cheer'?arm(34,25)+`<g class="wavearm">${arm(86,-140)}</g>`:arm(34,25)+arm(86,-25);
+  return `<svg viewBox="0 0 120 162" role="img" aria-label="Rebane Rebi">
+  <path d="M84 148c24 2 36-14 33-35-2-11-9-18-16-19 4 13 0 27-19 33z" fill="${O}"/>
+  <path d="M101 94c8 1 15 9 16 20-7-3-12-9-16-20z" fill="${W}"/>
+  <ellipse cx="44" cy="155" rx="12" ry="6.5" fill="${P}"/><ellipse cx="76" cy="155" rx="12" ry="6.5" fill="${P}"/>
+  <ellipse cx="60" cy="128" rx="33" ry="28" fill="#ff8a3d"/>
+  <ellipse cx="60" cy="134" rx="20" ry="19" fill="${W}"/>
   <path d="M20 58L28 10L60 34Z M100 58L92 10L60 34Z" fill="#f47a2c" stroke="#f47a2c" stroke-width="10" stroke-linejoin="round"/>
   <path d="M29 46L32 22L47 36Z M91 46L88 22L73 36Z" fill="#5a2c1c" stroke="#5a2c1c" stroke-width="5" stroke-linejoin="round"/>
   <ellipse cx="60" cy="68" rx="48" ry="43" fill="#ff8a3d"/>
@@ -222,9 +229,10 @@ function fox(m){
   ${eyes}
   <ellipse cx="60" cy="79" rx="7" ry="5" fill="${D}"/><ellipse cx="58" cy="77.5" rx="2.2" ry="1.4" fill="#fff" opacity=".7"/>
   ${mouth}
+  ${arms}
 </svg>`;
 }
-function setFox(el,m,a){el.innerHTML=fox(m);if(a){el.classList.remove('hop','sad');void el.offsetWidth;el.classList.add(a)}}
+function setFox(el,m,a){el.innerHTML=fox(m);el.classList.remove('hop','wave');if(a){void el.offsetWidth;el.classList.add(a)}}
 setFox($('hfox'),'happy');
 
 let cfg={op:'add',lim:10,cnt:20};
@@ -290,9 +298,9 @@ function check(){
     busy=true;m.textContent=PRAISE[rnd(0,PRAISE.length-1)];m.className='msg good';anim('pop');setFox($('gfox'),'happy','hop');draw();
     setTimeout(()=>next(),1000);
   }else if(tries===0){
-    tries++;input='';m.textContent='Peaaegu! Proovi uuesti.';m.className='msg bad';anim('shake');setFox($('gfox'),'sad','sad');draw();
+    tries++;input='';m.textContent=TRY[rnd(0,TRY.length-1)];m.className='msg try';setFox($('gfox'),'cheer','wave');draw();
   }else{
-    busy=true;input=String(q.r);m.textContent='Õige vastus on '+q.r+'. Järgmine kord läheb paremini!';m.className='msg bad';setFox($('gfox'),'sad','sad');draw();
+    busy=true;input=String(q.r);m.textContent='Vastus on '+q.r+'. Nüüd sa tead seda! Lähme edasi!';m.className='msg try';setFox($('gfox'),'cheer','wave');draw();
     setTimeout(()=>next(),1900);
   }
 }
@@ -317,7 +325,7 @@ function finish(){
   $('prog').style.width='100%';
   const n=qs.length,p=score/n,st=p===1?3:p>=.7?2:p>=.4?1:0;
   $('rstars').innerHTML=[0,1,2].map(j=>`<span class="${j<st?'':'dim'}">${STAR}</span>`).join('');
-  setFox($('rfox'),p>=.4?'happy':'calm');
+  setFox($('rfox'),p>=.4?'happy':'cheer',p>=.4?null:'wave');
   const err=n-score,g=grade(score,n);
   $('rgrade').textContent=gtxt({g,ok:score,n});$('rgrade').className='g g'+g+(score===n?' plus':'');
   $('rerr').textContent=err===0?'Vigu ei olnud!':err===1?'1 viga':err+' viga';
