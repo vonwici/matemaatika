@@ -126,6 +126,16 @@ button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
 .it .e small{font-weight:500}
 .empty{text-align:center;padding:30px 10px;color:var(--soft)}
 .note{font-size:14px;color:var(--soft);margin-top:14px;text-align:center}
+.snd{display:grid;place-items:center;padding:0;flex:none}
+.snd svg{width:26px;height:26px}
+.hrow{display:flex;gap:10px;margin-top:12px}
+.hrow #hist{flex:1;margin:0}
+.hrow .snd{width:60px;align-self:stretch;height:auto}
+#night{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;transition:opacity .9s;background:radial-gradient(circle at 50% 30%,#232a7a,#0b0d2e 70%)}
+#night.on{opacity:.92}
+.nightfx #rfox,.nightfx #rmaster{position:relative;z-index:45}
+.nightfx #rmaster{box-shadow:0 0 0 4px #ffe07a,0 0 40px 10px #ffd23f99}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -149,7 +159,7 @@ button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
   <div class="opts n5" id="lims"></div>
 
   <button class="go" id="start">Alusta!</button>
-  <button class="ghost" id="hist">Minu tulemused</button>
+  <div class="hrow"><button class="ghost" id="hist">Minu tulemused</button><button class="back snd" aria-label="Heli"></button></div>
   <button class="ghost inst" id="install" hidden>Paigalda rakendus telefoni</button>
 </section>
 
@@ -168,6 +178,7 @@ button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
     <button class="back" id="quit" aria-label="Tagasi seadetesse">←</button>
     <div class="bar"><i id="prog"></i></div>
     <div class="stars"><svg viewBox="0 0 24 24"><path fill="#ff9f1c" d="M12 2l3 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.6 5.6 21.2l1.6-7.1L1.8 9.3 9 8.6z"/></svg><span id="score">0</span></div>
+    <button class="back snd" aria-label="Heli"></button>
   </div>
   <div class="board" id="board">
     <div class="q" id="q"></div>
@@ -196,7 +207,7 @@ button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
 <script>
 {
 const OPS=[{v:'add',s:'+',t:'Liitmine'},{v:'sub',s:'−',t:'Lahutamine'},{v:'mix',s:'±',t:'Segamini'}];
-const LIMS=[10,20,30,40,50,60,70,80,90,100];
+const LIMS=[10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100];
 const CNTS=[20,30,40,50];
 const STAR='<svg viewBox="0 0 24 24"><path fill="#ff9f1c" d="M12 2l3 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.6 5.6 21.2l1.6-7.1L1.8 9.3 9 8.6z"/></svg>';
 const TRY=['Peaaegu! Proovi veel kord!','Hea katse! Sa saad hakkama!','Mõtle uuesti, ma usun sinusse!','Pole hullu! Proovime koos uuesti!'];
@@ -235,10 +246,172 @@ function fox(m){
 function setFox(el,m,a){el.innerHTML=fox(m);el.classList.remove('hop','wave');if(a){void el.offsetWidth;el.classList.add(a)}}
 setFox($('hfox'),'happy');
 
-let cfg={op:'add',lim:10,cnt:20};
+let cfg={op:'add',lim:10,cnt:20,snd:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('mata-cfg')||'{}'))}catch(e){}
 if(!LIMS.includes(cfg.lim))cfg.lim=10;
 if(!CNTS.includes(cfg.cnt))cfg.cnt=20;
+cfg.snd=cfg.snd!==false;
+
+/* --- heli (Web Audio, ilma helifailideta) --- */
+let AC=null;
+function ac(){
+  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}
+  if(AC.state==='suspended')AC.resume();
+  return AC;
+}
+document.addEventListener('pointerdown',()=>{if(cfg.snd)ac()},{passive:true});
+function tone(f,t0,d,o={}){
+  const a=cfg.snd&&ac();if(!a)return;
+  const t=a.currentTime+t0,os=a.createOscillator(),g=a.createGain(),v=o.vol??.16;
+  os.type=o.type||'triangle';os.frequency.setValueAtTime(f,t);
+  if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  os.connect(g);g.connect(a.destination);os.start(t);os.stop(t+d+.05);
+}
+let NB=null;
+function noise(t0,d,vol,freq){
+  const a=cfg.snd&&ac();if(!a)return;
+  if(!NB){NB=a.createBuffer(1,a.sampleRate,a.sampleRate);const c=NB.getChannelData(0);for(let k=0;k<c.length;k++)c[k]=Math.random()*2-1}
+  const t=a.currentTime+t0,s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();
+  s.buffer=NB;fl.type='lowpass';fl.frequency.value=freq;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  s.connect(fl);fl.connect(g);g.connect(a.destination);s.start(t);s.stop(t+d+.05);
+}
+const SND={
+  tap(){tone(1100,0,.05,{type:'sine',vol:.05})},
+  ok(){tone(784,0,.14);tone(1175,.09,.3)},
+  try(){tone(523,0,.2,{type:'sine',vol:.13});tone(659,.15,.28,{type:'sine',vol:.13})},
+  show(){[523,587,659].forEach((f,k)=>tone(f,k*.13,.22,{type:'sine',vol:.12}))},
+  end(){[523,659,784].forEach((f,k)=>tone(f,k*.14,.24));tone(1047,.42,.55)},
+  perfect(){[523,659,784,1047].forEach((f,k)=>tone(f,k*.11,.2));tone(784,.5,.14);tone(1047,.62,.8,{vol:.18});tone(1319,.62,.8,{vol:.1})},
+  launch(){tone(320,0,.55,{type:'sine',vol:.04,to:1300})},
+  bang(){noise(0,.7,.32,900);tone(90,0,.35,{type:'sine',vol:.25,to:40})},
+  pop(){noise(0,.09,.12,2500)},
+  crackle(){for(let k=0;k<14;k++)noise(k*.045+Math.random()*.03,.05,.09,5000)}
+};
+function sndIcon(){return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>`+(cfg.snd
+  ?`<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
+  :`<path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`)+`</svg>`}
+function drawSnd(){for(const b of document.querySelectorAll('.snd')){b.innerHTML=sndIcon();b.setAttribute('aria-pressed',cfg.snd);b.setAttribute('aria-label',cfg.snd?'Heli on sees. Vajuta, et vaigistada':'Heli on väljas. Vajuta, et sisse lülitada')}}
+for(const b of document.querySelectorAll('.snd'))b.addEventListener('click',()=>{cfg.snd=!cfg.snd;save();drawSnd();if(cfg.snd)SND.ok()});
+drawSnd();
+
+/* --- konfetid ja ilutulestik --- */
+const FX={cv:null,cx:null,p:[],timers:[],raf:0,w:0,h:0};
+const FXC=['#ff6b6b','#ffd23f','#3ecf8e','#4dabf7','#b197fc','#ff9f1c','#f783ac','#ffffff'];
+function fxInit(){
+  if(!FX.cv){FX.cv=document.createElement('canvas');FX.cv.id='fx';document.body.appendChild(FX.cv);FX.cx=FX.cv.getContext('2d')}
+  const r=devicePixelRatio||1;FX.w=innerWidth;FX.h=innerHeight;
+  FX.cv.width=FX.w*r;FX.cv.height=FX.h*r;FX.cx.setTransform(r,0,0,r,0,0);
+  if(!FX.raf)FX.raf=requestAnimationFrame(fxLoop);
+}
+function fxLater(fn,ms){
+  const id=setTimeout(()=>{FX.timers=FX.timers.filter(x=>x!==id);fn();if(!FX.raf&&FX.cx)FX.raf=requestAnimationFrame(fxLoop)},ms);
+  FX.timers.push(id);
+}
+function fxStop(){if(document.getElementById('night'))night(false);FX.timers.forEach(clearTimeout);FX.timers=[];FX.p=[];if(FX.cx)FX.cx.clearRect(0,0,FX.w,FX.h)}
+const R=(a,b)=>a+Math.random()*(b-a);
+function confetti(){
+  fxInit();
+  const wave=(n,dl)=>fxLater(()=>{SND.pop();for(let k=0;k<n;k++){
+    const left=k%2===0;
+    FX.p.push({k:'c',x:left?R(-10,FX.w*.15):R(FX.w*.85,FX.w+10),y:FX.h*R(.55,.8),vx:left?R(2,7.5):R(-7.5,-2),vy:R(-15,-8),
+      g:.28,dr:.985,w:R(6,11),h:R(9,15),a:R(0,6.3),va:R(-.3,.3),c:FXC[k%7],life:R(220,320)});
+  }},dl);
+  wave(90,0);wave(70,450);wave(60,1100);
+}
+const FWC=['#ff2d6f','#ff8a00','#ffe14d','#39ff88','#22e4ff','#4d7dff','#b85cff','#ff4fe6','#ffffff'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function night(on){
+  let n=document.getElementById('night');
+  if(!n){n=document.createElement('div');n.id='night';document.body.appendChild(n)}
+  n.classList.toggle('on',on);document.body.classList.toggle('nightfx',on);
+}
+function rocket(type,xr,quiet){
+  const x=FX.w*(xr??R(.12,.88)),ty=FX.h*R(.1,.38);
+  if(!quiet)SND.launch();
+  FX.p.push({k:'r',x,y:FX.h+5,vx:R(-.5,.5),vy:-(Math.sqrt(2*.18*(FX.h-ty))),g:.18,dr:1,c:pick(FWC),t:type||pick(['peony','ring','rainbow','willow','crackle','heart']),q:quiet,life:999});
+}
+function spark(x,y,an,sp,c,o={}){
+  FX.p.push({k:'s',x,y,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,g:o.g??.055,dr:o.dr??.965,c,life:o.life??R(70,105),m:o.life??105,tw:o.tw,sz:o.sz??3.4,tr:o.tr});
+}
+function boom(x,y,c,t,quiet){
+  if(!quiet)SND.bang();
+  FX.p.push({k:'f',x,y,vx:0,vy:0,g:0,dr:1,c,life:16,m:16});
+  const c2=pick(FWC);
+  if(t==='ring'){
+    for(let k=0;k<70;k++)spark(x,y,k/70*6.283,6,c,{dr:.955});
+    for(let k=0;k<50;k++)spark(x,y,R(0,6.283),R(1,3),c2,{tw:1});
+  }else if(t==='rainbow'){
+    for(let k=0;k<160;k++)spark(x,y,k/160*6.283,k%2?R(5,8.5):R(2,5),FWC[k%8]);
+  }else if(t==='willow'){
+    for(let k=0;k<120;k++)spark(x,y,R(0,6.283),R(1.5,6.5),k%4?'#ffd257':'#fff3b0',{g:.045,dr:.975,life:R(110,150),sz:2.8,tr:1});
+    fxLater(()=>SND.crackle(),500);
+  }else if(t==='crackle'){
+    for(let k=0;k<130;k++)spark(x,y,R(0,6.283),R(1.5,7.5),k%3?c:'#ffffff',{tw:1,life:R(80,120)});
+    fxLater(()=>SND.crackle(),350);
+  }else if(t==='heart'){
+    for(let k=0;k<90;k++){const a=k/90*6.283,hx=16*Math.sin(a)**3,hy=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a));
+      FX.p.push({k:'s',x,y,vx:hx*.4,vy:hy*.4,g:.03,dr:.955,c:'#ff2d6f',life:R(85,105),m:105,sz:3.6})}
+    for(let k=0;k<40;k++)spark(x,y,R(0,6.283),R(.5,2.5),'#ffffff',{tw:1});
+  }else{
+    for(let k=0;k<150;k++)spark(x,y,k/150*6.283+R(-.04,.04),k%2?R(4.5,8.5):R(1.5,4.5),k%3?c:c2);
+  }
+}
+function fireworks(){
+  fxInit();night(true);
+  const plan=[[0,'peony'],[450,'ring'],[900,'rainbow'],[1300,'heart'],[1750,'willow'],[2100,'crackle'],[2500,'peony'],[2800,'rainbow'],
+    [3200,'ring'],[3550,'heart'],[3900,'crackle'],[4300,'willow'],[4650,'rainbow']];
+  for(const [ms,t] of plan)fxLater(()=>rocket(t),ms);
+  // suur lõpp: palju rakette korraga
+  [.12,.3,.5,.7,.88,.22,.42,.62,.8].forEach((xr,k)=>fxLater(()=>rocket(pick(['peony','rainbow','crackle','ring']),xr,k%3!==0),5200+k*110));
+  fxLater(()=>night(false),8600);
+}
+const SPR={};
+function sprite(c){
+  if(SPR[c])return SPR[c];
+  const s=document.createElement('canvas');s.width=s.height=32;
+  const g=s.getContext('2d'),gr=g.createRadialGradient(16,16,0,16,16,16);
+  gr.addColorStop(0,'#ffffff');gr.addColorStop(.2,c);gr.addColorStop(.45,c+'77');gr.addColorStop(1,c+'00');
+  g.fillStyle=gr;g.fillRect(0,0,32,32);return SPR[c]=s;
+}
+function fxLoop(){
+  const cx=FX.cx;cx.clearRect(0,0,FX.w,FX.h);
+  const glow=document.body.classList.contains('nightfx');
+  const keep=[],sp=[];
+  for(const q of FX.p){
+    q.vx*=q.dr;q.vy=q.vy*q.dr+q.g;q.x+=q.vx;q.y+=q.vy;q.life--;
+    if(q.k==='r'){
+      if(q.vy>=-.5){boom(q.x,q.y,q.c,q.t,q.q);continue}
+      if(Math.random()<.6)FX.p.push({k:'s',x:q.x+R(-1.5,1.5),y:q.y+4,vx:R(-.4,.4),vy:R(.5,1.5),g:.02,dr:.95,c:'#ffd257',life:R(15,26),m:26,sz:2});
+      sp.push(q);keep.push(q);continue;
+    }
+    if(q.life<=0||q.y>FX.h+40)continue;
+    if(q.k==='c'){
+      if(q.vy>2.5)q.vy=2.5;q.a+=q.va;
+      cx.save();cx.translate(q.x,q.y);cx.rotate(q.a);cx.scale(1,Math.cos(q.a*1.7));
+      cx.fillStyle=q.c;cx.globalAlpha=Math.min(1,q.life/40);cx.fillRect(-q.w/2,-q.h/2,q.w,q.h);cx.restore();
+    }else if(q.k==='f'){
+      const r=40+(q.m-q.life)*7;cx.globalAlpha=q.life/q.m*.5;cx.drawImage(sprite(q.c),q.x-r,q.y-r,r*2,r*2);cx.globalAlpha=1;
+    }else{
+      if(q.tr&&Math.random()<.12&&FX.p.length<2500)FX.p.push({k:'s',x:q.x,y:q.y,vx:0,vy:.3,g:.01,dr:.9,c:q.c,life:20,m:20,sz:1.6});
+      sp.push(q);
+    }
+    keep.push(q);
+  }
+  // sädemed: valmis joonistatud helendavad täpid (kiire ka telefonis)
+  if(glow)cx.globalCompositeOperation='lighter';
+  for(const q of sp){
+    let al=q.k==='r'?1:Math.max(0,Math.min(1,q.life/(q.m*.6)));
+    if(q.tw&&q.life<q.m*.7&&Math.random()<.5)al*=.15;
+    const d=(q.k==='r'?3.2:q.sz)*(glow?5:3.2);
+    cx.globalAlpha=al;cx.drawImage(sprite(q.k==='r'?'#fff6cc':q.c),q.x-d/2,q.y-d/2,d,d);
+  }
+  cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
+  FX.p=keep;
+  FX.raf=(FX.p.length||FX.timers.length)?requestAnimationFrame(fxLoop):0;
+  if(!FX.raf)cx.clearRect(0,0,FX.w,FX.h);
+}
 
 let results=[];
 const drawers=[];
@@ -270,7 +443,7 @@ function make(){
 }
 
 let qs=[],i=0,score=0,input='',tries=0,busy=false;
-function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id)}
+function show(id){if(id!=='result')fxStop();for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id)}
 function start(){
   qs=[];let last='';
   while(qs.length<cfg.cnt){const q=make(),k=q.a+q.s+q.b;if(k!==last||cfg.lim<=3){qs.push(q);last=k}}
@@ -295,17 +468,18 @@ function check(){
   const q=qs[i],m=$('msg');
   if(+input===q.r){
     if(tries===0)score++;
-    busy=true;m.textContent=PRAISE[rnd(0,PRAISE.length-1)];m.className='msg good';anim('pop');setFox($('gfox'),'happy','hop');draw();
+    busy=true;SND.ok();m.textContent=PRAISE[rnd(0,PRAISE.length-1)];m.className='msg good';anim('pop');setFox($('gfox'),'happy','hop');draw();
     setTimeout(()=>next(),1000);
   }else if(tries===0){
-    tries++;input='';m.textContent=TRY[rnd(0,TRY.length-1)];m.className='msg try';setFox($('gfox'),'cheer','wave');draw();
+    tries++;input='';SND.try();m.textContent=TRY[rnd(0,TRY.length-1)];m.className='msg try';setFox($('gfox'),'cheer','wave');draw();
   }else{
-    busy=true;input=String(q.r);m.textContent='Vastus on '+q.r+'. Nüüd sa tead seda! Lähme edasi!';m.className='msg try';setFox($('gfox'),'cheer','wave');draw();
+    busy=true;input=String(q.r);SND.show();m.textContent='Vastus on '+q.r+'. Nüüd sa tead seda! Lähme edasi!';m.className='msg try';setFox($('gfox'),'cheer','wave');draw();
     setTimeout(()=>next(),1900);
   }
 }
 function press(k){
   if(busy)return;
+  if(k!=='ok')SND.tap();
   if(k==='del')input=input.slice(0,-1);
   else if(k==='ok')return check();
   else if(input.length<3)input=(input==='0'?'':input)+k;
@@ -345,6 +519,12 @@ function finish(){
     }
   }
   redrawAll();
+  if(score===n){
+    const cupNow=starsFor(cfg.op,cfg.lim,n)===5;
+    SND.perfect();
+    fxLater(confetti,250);
+    if(cupNow)fxLater(fireworks,1400);
+  }else SND.end();
   $('rbig').textContent=`${score} / ${n}`;
   $('rtxt').textContent=p===1?'Kõik õige! Oled matemaatikameister!':p>=.7?'Väga tubli! Peaaegu kõik õige.':p>=.4?'Hea töö! Harjuta veel natuke.':'Hea algus! Proovime uuesti.';
   show('result');
